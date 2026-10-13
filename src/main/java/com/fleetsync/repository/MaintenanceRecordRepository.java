@@ -38,12 +38,4 @@ public interface MaintenanceRecordRepository extends JpaRepository<MaintenanceRe
 
     @Query("select m.id from MaintenanceRecord m where m.status in :statuses and m.scheduledDate between :from and :to")
     List<UUID> findIdsByStatusInAndScheduledDateBetween(Collection<MaintenanceStatus> statuses, LocalDate from, LocalDate to);
-
-    /** Mantenimientos no cancelados programados en un periodo (PRD-07 MANTENIMIENTO_A_TIEMPO). */
-    List<MaintenanceRecord> findByVehicleIdAndStatusNotAndScheduledDateBetween(UUID vehicleId, MaintenanceStatus status,
-            LocalDate from, LocalDate to);
-
-    long countByStatus(MaintenanceStatus status);
-
-    long countByStatusAndScheduledDateBetween(MaintenanceStatus status, LocalDate from, LocalDate to);
 }

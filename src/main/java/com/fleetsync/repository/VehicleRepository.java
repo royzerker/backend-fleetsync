@@ -1,7 +1,5 @@
 package com.fleetsync.repository;
 
-import com.fleetsync.repository.projection.KpiProjections.StatusCount;
-import com.fleetsync.repository.projection.KpiProjections.CategoryOccupancy;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -78,14 +76,4 @@ public interface VehicleRepository extends JpaRepository<Vehicle, UUID>, JpaSpec
             where v.id = :id and (v.lastLocationAt is null or v.lastLocationAt < :recordedAt)
             """)
     int updateLastPosition(UUID id, BigDecimal latitude, BigDecimal longitude, Instant recordedAt, Integer odometerKm);
-
-    /** Vehículos activos por estado (PRD-10, reemplaza {@code v_fleet_occupancy}). */
-    @Query("select new com.fleetsync.repository.projection.KpiProjections$StatusCount(v.status, count(v))"
-            + " from Vehicle v where v.active = true group by v.status")
-    List<StatusCount> countActiveByStatus();
-
-    @Query("select new com.fleetsync.repository.projection.KpiProjections$CategoryOccupancy(c.name, count(v),"
-            + " sum(case when v.status = com.fleetsync.entity.enums.VehicleStatus.ALQUILADO then 1 else 0 end))"
-            + " from Vehicle v join v.category c where v.active = true group by c.name order by c.name")
-    List<CategoryOccupancy> occupancyByCategory();
 }

@@ -1,9 +1,5 @@
 package com.fleetsync.repository;
 
-import com.fleetsync.repository.projection.KpiProjections.MethodAmount;
-import com.fleetsync.repository.projection.KpiProjections.DailyAmount;
-import com.fleetsync.repository.projection.KpiProjections.CategoryAmount;
-import java.time.LocalDate;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
@@ -37,25 +33,4 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID>, JpaSpec
     @Override
     @EntityGraph(attributePaths = { "invoice", "invoice.contract", "invoice.contract.client", "registeredBy" })
     Page<Payment> findAll(Specification<Payment> spec, Pageable pageable);
-
-    /** Ingresos cobrados de un rango; nunca incluye pagos ANULADO (PRD-10 caso 4). */
-    @Query("select coalesce(sum(p.amount), 0) from Payment p where p.status = :status"
-            + " and p.paymentDate between :from and :to")
-    BigDecimal sumByStatusAndPaymentDateBetween(PaymentStatus status, LocalDate from, LocalDate to);
-
-    @Query("select new com.fleetsync.repository.projection.KpiProjections$DailyAmount(p.paymentDate, sum(p.amount))"
-            + " from Payment p where p.status = :status and p.paymentDate between :from and :to"
-            + " group by p.paymentDate order by p.paymentDate")
-    List<DailyAmount> sumDailyByStatus(PaymentStatus status, LocalDate from, LocalDate to);
-
-    @Query("select new com.fleetsync.repository.projection.KpiProjections$MethodAmount(p.paymentMethod, sum(p.amount))"
-            + " from Payment p where p.status = :status and p.paymentDate between :from and :to"
-            + " group by p.paymentMethod order by sum(p.amount) desc")
-    List<MethodAmount> sumByMethod(PaymentStatus status, LocalDate from, LocalDate to);
-
-    @Query("select new com.fleetsync.repository.projection.KpiProjections$CategoryAmount(cat.name, sum(p.amount))"
-            + " from Payment p join p.invoice i join i.contract c join c.vehicle v join v.category cat"
-            + " where p.status = :status and p.paymentDate between :from and :to"
-            + " group by cat.name order by sum(p.amount) desc")
-    List<CategoryAmount> sumByCategory(PaymentStatus status, LocalDate from, LocalDate to);
 }

@@ -62,11 +62,4 @@ public interface ContractRepository extends JpaRepository<Contract, UUID>, JpaSp
     @Query("select c.id from Contract c where c.status in :statuses and c.client.driverLicenseExpiry is not null"
             + " and c.client.driverLicenseExpiry <= :limit")
     List<UUID> findIdsWithClientLicenseExpiringBy(Collection<ContractStatus> statuses, LocalDate limit);
-
-    long countByStatus(ContractStatus status);
-
-    long countByStatusAndEndDateBetween(ContractStatus status, LocalDate from, LocalDate to);
-
-    /** Solicitudes por revisar: PENDIENTE sin aprobación (RN-06-12). */
-    long countByStatusAndApprovedAtIsNull(ContractStatus status);
 }

@@ -38,7 +38,6 @@ import com.fleetsync.dto.response.PageResponse;
 import com.fleetsync.entity.Contract;
 import com.fleetsync.entity.Invoice;
 import com.fleetsync.entity.Payment;
-import com.fleetsync.entity.SlaComplianceRecord;
 import com.fleetsync.entity.Vehicle;
 import com.fleetsync.entity.enums.AlertSeverity;
 import com.fleetsync.entity.enums.AlertType;
@@ -54,11 +53,9 @@ import com.fleetsync.event.DashboardKpisChangedEvent;
 import com.fleetsync.exception.BusinessRuleException;
 import com.fleetsync.exception.ResourceNotFoundException;
 import com.fleetsync.mapper.BillingMapper;
-import com.fleetsync.mapper.SlaMapper;
 import com.fleetsync.repository.ContractRepository;
 import com.fleetsync.repository.InvoiceRepository;
 import com.fleetsync.repository.PaymentRepository;
-import com.fleetsync.repository.SlaComplianceRecordRepository;
 import com.fleetsync.repository.projection.InvoiceBalance;
 import com.fleetsync.security.ClientScope;
 import com.fleetsync.service.AlertService;
@@ -95,7 +92,6 @@ public class InvoiceServiceImpl implements InvoiceService {
 
     private final InvoiceRepository invoiceRepository;
     private final PaymentRepository paymentRepository;
-    private final SlaComplianceRecordRepository slaComplianceRepository;
     private final ContractRepository contractRepository;
     private final SequenceService sequenceService;
     private final BillingCalculator calculator;
@@ -114,7 +110,7 @@ public class InvoiceServiceImpl implements InvoiceService {
     public Invoice issueInitialInvoice(Contract contract) {
         Period first = BillingCalculator.periods(contract.getBillingFrequency(), contract.getStartDate(),
                 contract.getEndDate()).getFirst();
-        return issue(contract, first, List.of(rentalCharge(contract, first)), null, false);
+        return issue(contract, first, List.of(rentalCharge(contract, first)), null);
     }
 
     @Override
@@ -123,8 +119,7 @@ public class InvoiceServiceImpl implements InvoiceService {
         if (charges.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(issue(contract, null, charges, "Factura de cierre del contrato " + contract.getContractNumber(),
-                true));
+        return Optional.of(issue(contract, null, charges, "Factura de cierre del contrato " + contract.getContractNumber()));
     }
 
     @Override
@@ -140,7 +135,7 @@ public class InvoiceServiceImpl implements InvoiceService {
                 contract.getEndDate())) {
             if (!period.start().isAfter(today)
                     && !invoiceRepository.existsByContractIdAndBillingPeriodStart(contractId, period.start())) {
-                issue(contract, period, List.of(rentalCharge(contract, period)), null, true);
+                issue(contract, period, List.of(rentalCharge(contract, period)), null);
                 issued++;
             }
         }
@@ -256,7 +251,7 @@ public class InvoiceServiceImpl implements InvoiceService {
         List<Charge> charges = request.items().stream()
                 .map(line -> new Charge(line.itemType(), line.description().trim(), line.quantity(), line.unitPriceWithTax()))
                 .toList();
-        Invoice invoice = issue(contract, null, charges, blankToNull(request.notes()), false);
+        Invoice invoice = issue(contract, null, charges, blankToNull(request.notes()));
         return get(invoice.getId());
     }
 
@@ -277,8 +272,6 @@ public class InvoiceServiceImpl implements InvoiceService {
         auditService.record(AuditAction.STATUS_CHANGE, INVOICE_ENTITY, id, values("status", previous),
                 values("status", InvoiceStatus.ANULADA, "reason", reason));
         alertService.resolveAutomatically(INVOICE_ALERTS, AlertTarget.invoice(id));
-        // Los descuentos SLA de la factura anulada vuelven a quedar pendientes para la siguiente (RN-07-05).
-        slaComplianceRepository.releasePenalties(id);
         eventPublisher.publishEvent(new DashboardKpisChangedEvent("INVOICE_VOIDED", Instant.now(clock)));
         invoiceRepository.flush();
         return get(id);
@@ -286,14 +279,8 @@ public class InvoiceServiceImpl implements InvoiceService {
 
     // ------------------------------------------------------------------ auxiliares
 
-    /**
-     * Crea la factura con serie y correlativo según el tipo de cliente (RN-08-01 a RN-08-05).
-     * {@code withSlaDiscounts}: agrega los descuentos SLA pendientes (RN-08-09, RN-07-05).
-     */
-    private Invoice issue(Contract contract, Period period, List<Charge> baseCharges, String notes,
-            boolean withSlaDiscounts) {
-        List<Charge> charges = new ArrayList<>(baseCharges);
-        List<SlaComplianceRecord> discounted = withSlaDiscounts ? addSlaDiscounts(contract, charges) : List.of();
+    /** Crea la factura con serie y correlativo según el tipo de cliente (RN-08-01 a RN-08-05). */
+    private Invoice issue(Contract contract, Period period, List<Charge> charges, String notes) {
         boolean company = contract.getClient().getClientType() == ClientType.EMPRESA;
         LocalDate today = LocalDate.now(clock);
         Invoice invoice = new Invoice();
@@ -311,7 +298,6 @@ public class InvoiceServiceImpl implements InvoiceService {
         invoice.setNotes(notes);
         calculator.applyCharges(invoice, charges);
         invoiceRepository.save(invoice);
-        discounted.forEach(record -> record.setPenaltyInvoice(invoice));
         auditService.record(AuditAction.CREATE, INVOICE_ENTITY, invoice.getId(), null,
                 values("number", invoice.getInvoiceNumber(), "contract", contract.getContractNumber(),
                         "total", invoice.getTotalAmount()));
@@ -319,31 +305,6 @@ public class InvoiceServiceImpl implements InvoiceService {
         log.info("Factura {} emitida para {} por S/ {}", invoice.getInvoiceNumber(), contract.getContractNumber(),
                 invoice.getTotalAmount());
         return invoice;
-    }
-
-    /**
-     * Agrega una línea DESCUENTO por cada incumplimiento de SLA con penalidad pendiente, sin
-     * que el total quede negativo; las que no entran quedan para la siguiente factura.
-     */
-    private List<SlaComplianceRecord> addSlaDiscounts(Contract contract, List<Charge> charges) {
-        BigDecimal room = charges.stream().map(Charge::grossAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        List<SlaComplianceRecord> applied = new ArrayList<>();
-        for (SlaComplianceRecord record : slaComplianceRepository.findPendingPenalties(contract.getId())) {
-            BigDecimal penalty = SlaMapper.penaltyAmount(record);
-            if (penalty == null || penalty.compareTo(room) > 0) {
-                continue;
-            }
-            String description = String.format(Locale.ROOT, "Descuento SLA %s del %s al %s (medido %s, umbral %s %s)",
-                    record.getContractSla().getSlaMetric().getName(), record.getPeriodStart().format(DATE),
-                    record.getPeriodEnd().format(DATE), record.getMeasuredValue().toPlainString(),
-                    record.getContractSla().getSlaMetric().getComparisonOperator().symbol(),
-                    record.getContractSla().getThresholdValue().toPlainString());
-            charges.add(new Charge(InvoiceItemType.DESCUENTO, description.length() > 255 ? description.substring(0, 255)
-                    : description, BigDecimal.ONE, penalty.negate()));
-            room = room.subtract(penalty);
-            applied.add(record);
-        }
-        return applied;
     }
 
     /** Línea de alquiler del periodo: una sola línea con el importe del periodo (como el seed). */

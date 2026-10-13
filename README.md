@@ -1,10 +1,10 @@
 # backend-fleetsync
 
-API de **FleetSync**, el sistema de alquiler de flotas vehiculares para una empresa peruana: catálogo y solicitudes de los clientes, contratos con actas de entrega y devolución, monitoreo GPS en tiempo real, mantenimiento, SLA, facturación y pagos, alertas y un dashboard de KPIs en vivo con reportes.
+API de **FleetSync**, el sistema de alquiler de flotas vehiculares para una empresa peruana: catálogo y solicitudes de los clientes, contratos con actas de entrega y devolución, monitoreo GPS en tiempo real, mantenimiento, facturación y pagos, y alertas.
 
 Proyecto del curso Desarrollo Web Integrado (UTP, ciclo 8). El frontend vive en el repositorio **`front-fleetsync`**.
 
-**Stack:** Java 21 · Spring Boot 4 · PostgreSQL 16 · Redis 7 · WebSocket (STOMP) · JWT · Docker Compose.
+**Stack:** Java 21 · Spring Boot 4 · Spring Security + JWT · PostgreSQL 16 · Redis 7 · WebSocket (STOMP) · Docker Compose.
 
 ---
 
@@ -66,14 +66,12 @@ curl -s localhost:8080/api/v1/auth/login \
 
 Usuarios de demostración (contraseña: `SEED_DEFAULT_PASSWORD`):
 
-| Usuario | Rol | Para mostrar |
-|---|---|---|
-| `admin@fleetsync.com` | ADMINISTRADOR | Todo, usuarios, roles y permisos, auditoría |
-| `operador@fleetsync.com` | OPERADOR | Monitoreo, flota, mantenimiento, contratos, aprobaciones, SLA |
-| `finanzas@fleetsync.com` | FINANZAS | Facturación, pagos, morosidad, reportes y exportación |
-| `carlos@mail.com` | CLIENTE | Portal: catálogo, solicitudes, mis autos, mis facturas |
-
-Guion de demostración paso a paso: [`docs/GUION-DEMO.md`](docs/GUION-DEMO.md).
+| Usuario | Rol |
+|---|---|
+| `admin@fleetsync.com` | ADMINISTRADOR |
+| `operador@fleetsync.com` | OPERADOR |
+| `finanzas@fleetsync.com` | FINANZAS |
+| `carlos@mail.com` | CLIENTE |
 
 ---
 
@@ -91,14 +89,21 @@ Las pruebas no usan el `.env` ni `compose.yaml`: Testcontainers levanta sus prop
 |---|---|
 | `./mvnw spring-boot:run` | Desarrollo: Spring Boot levanta PostgreSQL (`DB_PORT`, 5433) y Redis (`REDIS_PORT`, 6380) |
 | `docker compose up -d postgres redis` | Solo la infraestructura, sin arrancar el backend |
-| `docker compose --profile app up -d --build` | Backend completo en Docker (imagen de producción) en `APP_PORT` (8080) |
 | `docker compose down -v` | Detiene todo y **borra** los datos de la base |
-
-Para correr la imagen con datos demo usa `APP_PROFILE=dev` en el `.env`. Sobre una base vacía, el primer arranque con `APP_PROFILE=prod` necesita `APP_DDL_AUTO=update` y `ADMIN_BOOTSTRAP_EMAIL`/`ADMIN_BOOTSTRAP_PASSWORD`.
 
 `DOCKER_COMPOSE_ENABLED=false` desactiva el arranque automático de contenedores (servidores, o si ya tienes PostgreSQL y Redis propios).
 
 ---
+
+## Seguridad
+
+- **Autenticación JWT** con access token corto y refresh token rotativo; los tokens revocados van a una denylist en Redis.
+- **Autorización por permisos**: cada endpoint declara su permiso con `@PreAuthorize`; la matriz rol × permiso está en `docs/prd/README.md`.
+- **Autorización por recurso**: un CLIENTE solo ve sus propios datos (los recursos ajenos responden 404).
+- **Rate limiting** por IP y tipo de operación (API, autenticación, telemetría) y **bloqueo temporal** tras intentos fallidos de login.
+- **Auditoría** de las operaciones sensibles, sin guardar contraseñas, hashes ni tokens.
+
+Detalle en `CLAUDE.md` §6 y `docs/prd/PRD-01-autenticacion-seguridad.md`.
 
 ## Arquitectura
 
@@ -106,29 +111,28 @@ Para correr la imagen con datos demo usa `APP_PROFILE=dev` en el `.env`. Sobre u
 Frontend (front-fleetsync) ──REST /api/v1──► Spring Boot 4 (Java 21) ──► PostgreSQL 16
           ▲                                       │  (fuente de verdad)
           └──────── STOMP sobre WebSocket /ws ◄───┤
-                                                  └──► Redis 7: rate limit, denylist JWT, caché de KPIs
-                                                       y catálogo, última posición GPS, Pub/Sub, locks de jobs
+                                                  └──► Redis 7: rate limit, denylist JWT, caché,
+                                                       última posición GPS, Pub/Sub, locks de jobs
 Dispositivos GPS ──POST /api/v1/tracking/telemetry (X-Device-Key)──► backend
 ```
 
-MVC por capas (controller → service → repository), DTOs, JWT + permisos por rol (`@PreAuthorize`), autorización por recurso para clientes (404 en recursos ajenos), `ProblemDetail` con códigos de negocio, jobs `@Scheduled` con lock en Redis y eventos de dominio publicados después del commit.
+MVC por capas (controller → service → repository), DTOs, `ProblemDetail` con códigos de negocio, jobs `@Scheduled` con lock en Redis y eventos de dominio publicados después del commit.
 
-| Módulo | PRD |
-|---|---|
-| Autenticación, usuarios, roles y auditoría | PRD-01 |
-| Clientes | PRD-02 |
-| Flota y catálogo | PRD-03 |
-| Monitoreo GPS | PRD-04 |
-| Mantenimiento | PRD-05 |
-| Contratos | PRD-06 |
-| SLA | PRD-07 |
-| Facturación y pagos | PRD-08 |
-| Alertas y notificaciones | PRD-09 |
-| Dashboard y reportes | PRD-10 |
+| Módulo | PRD | Estado |
+|---|---|---|
+| Autenticación, usuarios, roles y auditoría | PRD-01 | ✅ |
+| Clientes | PRD-02 | ✅ |
+| Flota y catálogo | PRD-03 | ✅ |
+| Monitoreo GPS | PRD-04 | ✅ |
+| Mantenimiento | PRD-05 | ✅ |
+| Contratos | PRD-06 | ✅ |
+| SLA | PRD-07 | Pendiente |
+| Facturación y pagos | PRD-08 | ✅ |
+| Alertas y notificaciones | PRD-09 | ✅ |
+| Dashboard y reportes | PRD-10 | Pendiente |
 
 ## Documentación
 
 - [`CLAUDE.md`](CLAUDE.md): reglas de negocio transversales, arquitectura, seguridad, tiempo real y Redis.
-- [`docs/prd/`](docs/prd/): PRD por módulo (historias, reglas, API, pruebas) y estado final en `docs/prd/README.md` §8.
+- [`docs/prd/`](docs/prd/): PRD por módulo (historias, reglas, API y pruebas).
 - [`docs/PLAN-IMPLEMENTACION.md`](docs/PLAN-IMPLEMENTACION.md): etapas y avance.
-- [`docs/REVISION-CIERRE.md`](docs/REVISION-CIERRE.md): revisión de seguridad y calidad de la etapa 12.

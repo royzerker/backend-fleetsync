@@ -1,7 +1,5 @@
 package com.fleetsync.repository;
 
-import com.fleetsync.entity.enums.AlertStatus;
-import java.util.List;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -23,7 +21,4 @@ public interface AlertRepository extends JpaRepository<Alert, UUID>, JpaSpecific
     @Override
     @EntityGraph(attributePaths = "resolvedBy")
     Page<Alert> findAll(Specification<Alert> spec, Pageable pageable);
-
-    /** "Alertas recientes" del dashboard (PRD-10 HU-10-01). */
-    List<Alert> findTop5ByStatusOrderByCreatedAtDesc(AlertStatus status);
 }

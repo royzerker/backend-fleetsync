@@ -5,7 +5,6 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Component;
 
-import com.fleetsync.config.seed.AdminBootstrapSeeder;
 import com.fleetsync.config.seed.DemoDataSeeder;
 import com.fleetsync.config.seed.ReferenceDataSeeder;
 import com.fleetsync.config.seed.SecuritySeeder;
@@ -19,7 +18,6 @@ import lombok.extern.slf4j.Slf4j;
  * <ul>
  * <li>Catálogos obligatorios: siempre, en todos los perfiles.</li>
  * <li>Datos de demostración: solo con el perfil dev o test y {@code SEED_DEMO_DATA=true}.</li>
- * <li>Primer ADMINISTRADOR si no hay ninguno: {@code ADMIN_BOOTSTRAP_EMAIL} / {@code ADMIN_BOOTSTRAP_PASSWORD}.</li>
  * </ul>
  */
 @Slf4j
@@ -32,18 +30,12 @@ public class DataSeeder implements CommandLineRunner {
     private final SecuritySeeder securitySeeder;
     private final ReferenceDataSeeder referenceDataSeeder;
     private final DemoDataSeeder demoDataSeeder;
-    private final AdminBootstrapSeeder adminBootstrapSeeder;
 
     @Override
     public void run(String... args) {
         securitySeeder.seed();
         referenceDataSeeder.seed();
-        seedDemoData();
-        // Después del demo: en dev el admin del seed ya existe y no se crea otro.
-        adminBootstrapSeeder.seed();
-    }
 
-    private void seedDemoData() {
         if (!properties.seed().demoData()) {
             return;
         }

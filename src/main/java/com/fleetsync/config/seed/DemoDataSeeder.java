@@ -1,10 +1,5 @@
 package com.fleetsync.config.seed;
 
-import com.fleetsync.repository.MetricSnapshotRepository;
-import com.fleetsync.service.KpiSnapshotService;
-import com.fleetsync.entity.enums.PeriodType;
-import java.util.Map;
-import java.util.LinkedHashMap;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -107,8 +102,6 @@ public class DemoDataSeeder {
     private final PaymentRepository paymentRepository;
     private final MaintenanceRecordRepository maintenanceRepository;
     private final AlertService alertService;
-    private final KpiSnapshotService kpiSnapshotService;
-    private final MetricSnapshotRepository metricSnapshotRepository;
 
     @Transactional
     public void seed() {
@@ -120,7 +113,6 @@ public class DemoDataSeeder {
         seedInvoicesAndPayments();
         seedMaintenance();
         seedAlerts();
-        seedKpiSnapshots();
     }
 
     // ------------------------------------------------------------------ usuarios y clientes
@@ -390,47 +382,5 @@ public class DemoDataSeeder {
 
     private Instant atLima(LocalDate date, int hour) {
         return date.atTime(LocalTime.of(hour, 0)).atZone(properties.timezone()).toInstant();
-    }
-
-    // ------------------------------------------------------------------ KPIs (PRD-10 HU-10-03)
-
-    /**
-     * 90 días de snapshots sintéticos (hasta anteayer; ayer lo guarda KpiSnapshotJob) para
-     * que los reportes tengan historia en la demo. Valores deterministas por fecha, en rangos
-     * coherentes con la flota del seed; semanas y meses completos se agregan de los diarios.
-     * Solo en el primer arranque: después los días los guarda el job con datos reales.
-     */
-    private void seedKpiSnapshots() {
-        if (metricSnapshotRepository.count() > 0) {
-            return;
-        }
-        LocalDate last = LocalDate.now(clock).minusDays(2);
-        LocalDate first = last.minusDays(89);
-        for (LocalDate day = first; !day.isAfter(last); day = day.plusDays(1)) {
-            java.util.Random random = new java.util.Random(day.toEpochDay());
-            double wave = Math.sin(day.toEpochDay() / 9.0);
-            boolean weekend = day.getDayOfWeek().getValue() >= 6;
-            Map<String, BigDecimal> values = new LinkedHashMap<>();
-            values.put(KpiSnapshotService.OCUPACION_FLOTA, decimal(62 + 12 * wave + random.nextDouble() * 6));
-            values.put(KpiSnapshotService.INGRESOS_PERIODO,
-                    decimal(weekend ? 600 + random.nextDouble() * 900 : 1800 + random.nextDouble() * 1600));
-            values.put(KpiSnapshotService.TASA_MOROSIDAD, decimal(8 + 2.5 * Math.cos(day.toEpochDay() / 15.0) + random.nextDouble()));
-            values.put(KpiSnapshotService.CLIENTES_MOROSOS, BigDecimal.valueOf(1 + random.nextInt(3)));
-            values.put(KpiSnapshotService.CUMPLIMIENTO_SLA, decimal(Math.min(100, 93 + random.nextDouble() * 8)));
-            values.put(KpiSnapshotService.CONTRATOS_ACTIVOS, BigDecimal.valueOf(3 + Math.round(2 + 2 * wave)));
-            kpiSnapshotService.saveIfAbsent(PeriodType.DIARIO, day, day, values);
-        }
-        for (LocalDate monday = first.with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.MONDAY));
-                !monday.plusDays(6).isAfter(last); monday = monday.plusWeeks(1)) {
-            kpiSnapshotService.aggregate(PeriodType.SEMANAL, monday, monday.plusDays(6));
-        }
-        for (LocalDate month = first.withDayOfMonth(1).plusMonths(first.getDayOfMonth() == 1 ? 0 : 1);
-                !month.plusMonths(1).minusDays(1).isAfter(last); month = month.plusMonths(1)) {
-            kpiSnapshotService.aggregate(PeriodType.MENSUAL, month, month.plusMonths(1).minusDays(1));
-        }
-    }
-
-    private static BigDecimal decimal(double value) {
-        return BigDecimal.valueOf(value).setScale(2, java.math.RoundingMode.HALF_UP);
     }
 }

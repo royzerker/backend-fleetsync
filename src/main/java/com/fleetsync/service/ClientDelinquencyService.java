@@ -57,15 +57,6 @@ public class ClientDelinquencyService {
         return forClients(List.of(clientId)).get(clientId);
     }
 
-    /** Facturas vencidas con saldo de todos los clientes: base de "clientes morosos" (PRD-10). */
-    @Transactional(readOnly = true)
-    public List<InvoiceBalance> pastDueInvoices() {
-        LocalDate today = LocalDate.now(clock);
-        return invoiceRepository.findPastDueBalances(today, PaymentStatus.REGISTRADO, InvoiceStatus.ANULADA).stream()
-                .filter(invoice -> invoice.isOverdue(today))
-                .toList();
-    }
-
     @Transactional(readOnly = true)
     public List<InvoiceBalance> invoicesOf(UUID clientId) {
         return invoiceRepository.findBalancesByClientIds(List.of(clientId));

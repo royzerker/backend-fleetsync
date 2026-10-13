@@ -134,19 +134,5 @@ Ejemplo `GET /dashboard`:
 4. Ingresos del mes excluyen pagos `ANULADO`.
 5. OPERADOR `GET /reports/revenue/export` → 403.
 
-## 12. Implementación (etapa 11, 2026-10-09)
-- Backend: `service/kpi/KpiCalculator` (único cálculo de ocupación, ingresos, morosidad —vía `ClientDelinquencyService.pastDueInvoices()`—, cumplimiento SLA y contratos activos), `DashboardService` + caché `service/cache/DashboardKpiCache` (`fleetsync:kpi:dashboard`, 5 min), `ReportService` (+ `service/report/CsvWriter`), `KpiSnapshotService` y `KpiSnapshotJob` (`kpi-snapshot`, `KPI_SNAPSHOT_CRON`, 01:30). Endpoints en `ReportController`.
-- Frontend: `/dashboard` (Fig. 13: seis tarjetas con enlace, barra de flota por estado, variación de ingresos, gráfico de 6 meses, solicitudes por revisar y alertas recientes; en vivo con `fs-live-indicator`), `/reportes` → `/reportes/ocupacion`, `/reportes/ingresos`, `/reportes/morosos` con pestañas, atajos de rango, agrupación y "Exportar CSV". Gráficos con Chart.js (`shared/charts/fs-chart`).
-- Ajustes respecto a lo escrito arriba:
-  - Caché: un único valor con todos los KPIs (no una clave por KPI); "Solicitudes pendientes" y "Alertas recientes" se leen en vivo. Se invalida y se avisa `KPIS_CHANGED` (`{type, reason, occurredAt}`) en `/topic/dashboard.kpis` tras pagos, facturas, contratos (entrega, cierre y solicitudes), SLA, mantenimientos y **todo cambio de estado de un vehículo**. El frontend recarga con debounce de 2 s y al reconectar.
-  - Tarjetas por permiso: flota y ocupación `vehicle.read`; ingresos y gráfico `payment.read`; contratos por vencer y solicitudes `contract.read`; mantenimientos `maintenance.read`; morosos (con saldo vencido) `client.read`; alertas `alert.read`. Sin permiso, el campo llega en `null`.
-  - "Ingresos del mes" se compara con el mes anterior del día 1 al mismo día. "Clientes morosos" enlaza a `/clientes?paymentStatus=MOROSO`.
-  - `CUMPLIMIENTO_SLA` del snapshot diario usa las mediciones con fin de periodo en los últimos 30 días; sin mediciones se registra 100 %. Ocupación, morosidad y contratos activos son el estado al momento del job.
-  - Agregados: SEMANAL los lunes, MENSUAL el día 1 y ANUAL el 1 de enero (promedio; suma para `PEN`). El recálculo por rango (`?from=&to=`) **no** se implementó.
-  - Seed `dev`/`test`: 90 días sintéticos (hasta anteayer) con sus semanas y meses completos, solo si `metric_snapshot` está vacío.
-  - Reporte de ocupación: serie desde snapshots (incluye semanas/meses que empiezan antes de `from`), promedio/máx./mín. y ocupación actual por categoría. Ingresos: en vivo (cobrado por `payment_date`, facturado por `issue_date` sin anuladas), con buckets lunes–domingo o mes calendario. Sin `from`/`to`: últimos 30 días, `groupBy` por defecto `DIARIO`; 422 `INVALID_REPORT_RANGE` (rango invertido, > 2 años o diario > 92 días).
-  - CSV: montos con punto decimal, fechas dd/MM/yyyy; los textos que empiezan con `= + - @` se prefijan con `'` (evita fórmulas). Reporte inexistente → 404.
-- Pruebas: `DashboardReportIT` (casos 1, 3, 4 y 5, permisos por tarjeta, rango inválido, export) y `RealtimeIT.kpisChanged_evictsDashboardCache_andIsBroadcast` (caso 2).
-
-## 13. Decisiones abiertas
+## 12. Decisiones abiertas
 - Confirmar con el negocio los nombres finales de los KPIs (pendiente del informe, sección 11).

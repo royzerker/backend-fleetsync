@@ -218,7 +218,6 @@ public class ContractServiceImpl implements ContractService {
                         + request.endDate().format(DATE) + ".",
                 AlertTarget.contract(contract.getId()), LocalDate.now(clock)));
         rentalCatalogCache.invalidateAfterCommit();
-        eventPublisher.publishEvent(new DashboardKpisChangedEvent("REQUEST_CHANGED", Instant.now(clock)));
         return reload(contract.getId());
     }
 
@@ -239,7 +238,6 @@ public class ContractServiceImpl implements ContractService {
         contractRepository.save(contract);
         auditService.record(AuditAction.CREATE, CONTRACT_ENTITY, contract.getId(), null, snapshot(contract));
         rentalCatalogCache.invalidateAfterCommit();
-        eventPublisher.publishEvent(new DashboardKpisChangedEvent("REQUEST_CHANGED", Instant.now(clock)));
         return reload(contract.getId());
     }
 
@@ -284,7 +282,6 @@ public class ContractServiceImpl implements ContractService {
                 "Tu alquiler del " + contract.getVehicle().getPlate() + " fue aprobado. Recógelo desde el "
                         + contract.getStartDate().format(DATE) + ".",
                 AlertTarget.contract(id), LocalDate.now(clock)));
-        eventPublisher.publishEvent(new DashboardKpisChangedEvent("REQUEST_CHANGED", Instant.now(clock)));
         return reload(id);
     }
 
@@ -537,7 +534,6 @@ public class ContractServiceImpl implements ContractService {
                 values("status", ContractStatus.PENDIENTE), values("status", ContractStatus.CANCELADO, "reason", reason));
         alertService.resolveAutomatically(REQUEST_ALERTS, AlertTarget.contract(contract.getId()));
         rentalCatalogCache.invalidateAfterCommit();
-        eventPublisher.publishEvent(new DashboardKpisChangedEvent("REQUEST_CHANGED", Instant.now(clock)));
     }
 
     /** Devolución (HU-06-05) o terminación anticipada (HU-06-06): acta, cargos, vehículo y factura de cierre. */

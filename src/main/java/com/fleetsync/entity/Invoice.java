@@ -101,8 +101,7 @@ public class Invoice extends BaseEntity {
      */
     @Setter(AccessLevel.NONE)
     @OneToMany(mappedBy = "invoice", cascade = CascadeType.PERSIST)
-    // Cargos de mayor a menor y descuentos al final (el id es UUID aleatorio: no sirve para ordenar).
-    @OrderBy("lineTotal DESC")
+    @OrderBy("id")
     private List<InvoiceItem> items = new ArrayList<>();
 
     @Version

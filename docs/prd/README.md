@@ -151,19 +151,3 @@ El rol ADMINISTRADOR recibe **todos** los permisos del catálogo, incluidos los 
 ## 7. Plantilla de cada PRD
 
 1. Resumen y problema · 2. Objetivos y métricas · 3. Alcance · 4. Actores y permisos · 5. Historias de usuario (HU) con criterios de aceptación · 6. Reglas de negocio (RN) · 7. Modelo de datos · 8. API REST · 9. Tiempo real / jobs (si aplica) · 10. Frontend · 11. Requisitos no funcionales · 12. Casos de prueba mínimos · 13. Decisiones abiertas
-
-## 8. Estado de implementación (repaso final, etapa 12 — 2026-10-09)
-Todas las historias de usuario de los 10 PRD están **implementadas** (backend, frontend y pruebas); los ajustes de cada módulo están en la sección "Implementación" de su PRD. Lo que no se implementó queda así:
-
-| PRD | Estado | Pendiente o fuera de alcance |
-|---|---|---|
-| PRD-01 Autenticación y seguridad | HU-01-01 a 01-10 ✅ | Fuera de alcance: OAuth, 2FA, correos (el restablecimiento es asistido por el administrador), roles nuevos. Agregado en la etapa 12: primer administrador por `ADMIN_BOOTSTRAP_EMAIL/PASSWORD` |
-| PRD-02 Clientes | HU-02-01 a 02-06 ✅ | — |
-| PRD-03 Flota | HU-03-01 a 03-09 ✅ | — |
-| PRD-04 Monitoreo | HU-04-01 a 04-06 ✅ | — |
-| PRD-05 Mantenimiento | HU-05-01 a 05-05 ✅ | **Pendiente**: RN-05-05 (sugerencia por `next_service_km`; el dato se guarda) |
-| PRD-06 Contratos | HU-06-01 a 06-12 ✅ | Fuera de alcance: copia firmada escaneada (`document_url`) |
-| PRD-07 SLA | HU-07-01 a 07-06 ✅ | **Decisión abierta**: SLA por defecto al crear un contrato |
-| PRD-08 Facturación y pagos | HU-08-01 a 08-11 ✅ | Fuera de alcance: `NOTA_CREDITO`, facturación electrónica SUNAT |
-| PRD-09 Alertas | HU-09-01 a 09-03 ✅ | Fuera de alcance: canales EMAIL, SMS y PUSH (solo IN_APP) |
-| PRD-10 Dashboard y reportes | HU-10-01 a 10-07 ✅ | **Pendiente**: recálculo de snapshots por rango (`?from=&to=`). Decisión abierta: nombres finales de los KPIs |

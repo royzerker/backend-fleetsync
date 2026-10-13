@@ -1,8 +1,5 @@
 package com.fleetsync.repository;
 
-import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -16,11 +13,4 @@ public interface VehicleStatusHistoryRepository extends JpaRepository<VehicleSta
 
     @EntityGraph(attributePaths = "changedBy")
     Page<VehicleStatusHistory> findByVehicleId(UUID vehicleId, Pageable pageable);
-
-    /** Último cambio hasta {@code at}: estado vigente al inicio de una ventana (PRD-07 HU-07-03). */
-    Optional<VehicleStatusHistory> findFirstByVehicleIdAndChangedAtLessThanEqualOrderByChangedAtDesc(UUID vehicleId,
-            Instant at);
-
-    List<VehicleStatusHistory> findByVehicleIdAndChangedAtGreaterThanAndChangedAtLessThanOrderByChangedAtAsc(
-            UUID vehicleId, Instant from, Instant to);
 }

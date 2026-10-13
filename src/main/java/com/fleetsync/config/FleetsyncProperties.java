@@ -90,15 +90,11 @@ public record FleetsyncProperties(
             @DefaultValue("0 30 0 * * *") String invoiceOverdueCron,
             @DefaultValue("0 0 7 * * *") String maintenanceReminderCron,
             @DefaultValue("0 10 7 * * *") String documentExpiryCron,
-            @DefaultValue("0 0 1 * * *") String slaMeasurementCron,
-            @DefaultValue("0 30 1 * * *") String kpiSnapshotCron,
             @DefaultValue("false") boolean manualTriggerEnabled) {
     }
 
     public record Seed(
             @DefaultValue("false") boolean demoData,
-            String defaultPassword,
-            String adminEmail,
-            String adminPassword) {
+            String defaultPassword) {
     }
 }

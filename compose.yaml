@@ -1,8 +1,5 @@
 # Infraestructura de desarrollo. Spring Boot la levanta sola al ejecutar
 # ./mvnw spring-boot:run (spring-boot-docker-compose); no hace falta `docker compose up`.
-#
-# Backend completo en Docker (imagen de producción):
-#   docker compose --profile app up -d --build
 services:
   postgres:
     image: 'postgres:16-alpine'
@@ -33,31 +30,6 @@ services:
       timeout: 5s
       retries: 10
 
-  # Solo con --profile app. Spring Boot no la levanta al ejecutar en local.
-  backend:
-    profiles: ['app']
-    build: .
-    restart: unless-stopped
-    env_file: .env
-    environment:
-      SPRING_PROFILES_ACTIVE: ${APP_PROFILE:-prod}
-      JPA_DDL_AUTO: ${APP_DDL_AUTO:-validate}
-      DOCKER_COMPOSE_ENABLED: 'false'
-      DB_HOST: postgres
-      DB_PORT: '5432'
-      REDIS_HOST: redis
-      REDIS_PORT: '6379'
-    ports:
-      - '${APP_PORT:-8080}:8080'
-    volumes:
-      - uploads:/app/uploads
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-
 volumes:
   postgres-data:
   redis-data:
-  uploads:

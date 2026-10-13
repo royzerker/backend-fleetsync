@@ -200,8 +200,5 @@ Códigos de error del módulo: `INVALID_CREDENTIALS` (401), `ACCOUNT_TEMPORARILY
 8. Desactivar al último administrador → 422.
 9. Prueba de arquitectura: todo método de controller tiene `@PreAuthorize` o su ruta está en la lista pública.
 
-### Agregado en la etapa 12 (2026-10-09)
-- **Primer administrador** (instalación sin datos demo): al arrancar, si no hay ningún ADMINISTRADOR activo y están `ADMIN_BOOTSTRAP_EMAIL` y `ADMIN_BOOTSTRAP_PASSWORD` (12+ caracteres), se crea uno (`config/seed/AdminBootstrapSeeder`). Si el correo ya existe o la contraseña es corta, no se crea y se registra el motivo (nunca la contraseña). Prueba: `AdminBootstrapSeederTest`.
-
 ## 13. Decisiones abiertas
 - **Correo para "Olvidé mi contraseña"**: con D-10 no hay envío de correos; se usa el flujo asistido HU-01-08. Si más adelante se habilita SMTP, el mismo `password_reset_token` sirve para el flujo por correo.

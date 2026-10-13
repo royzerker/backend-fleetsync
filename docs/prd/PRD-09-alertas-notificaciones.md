@@ -79,8 +79,8 @@ Todos: zona `America/Lima`, lock Redis `fleetsync:lock:job:<nombre>`, idempotent
 | `ContractLifecycleJob` | 00:10 diario (`CONTRACT_LIFECYCLE_CRON`) | `ACTIVO` vencidos → `VENCIDO` + alerta; `PENDIENTE` expirados → `CANCELADO`; alertas `CONTRATO_POR_VENCER` (`CONTRACT_EXPIRY_ALERT_DAYS`) | 06 |
 | `PeriodicInvoiceJob` | 00:20 diario (`PERIODIC_INVOICE_CRON`) | Emite facturas de periodos que inician hoy | 08 |
 | `InvoiceOverdueJob` | 00:30 diario (`INVOICE_OVERDUE_CRON`) | `VENCIDA` + alertas `FACTURA_VENCIDA` / `FACTURA_POR_VENCER` (`INVOICE_DUE_ALERT_DAYS`) | 08 |
-| `SlaMeasurementJob` | 01:00 diario (`SLA_MEASUREMENT_CRON`) | Mide SLA automáticos de periodos cerrados (también atrasados) de contratos en curso o cerrados hace ≤ 40 días; alerta `SLA_INCUMPLIDO` | 07 |
-| `KpiSnapshotJob` | 01:30 diario (`KPI_SNAPSHOT_CRON`) | Guarda `metric_snapshot` del día anterior (y semanal/mensual al cierre) | 10 |
+| `SlaMeasurementJob` | 01:00 diario | Mide SLA automáticos de periodos cerrados | 07 |
+| `KpiSnapshotJob` | 01:30 diario | Guarda `metric_snapshot` del día anterior (y semanal/mensual al cierre) | 10 |
 | `MaintenanceReminderJob` | 07:00 diario (`MAINTENANCE_REMINDER_CRON`) | Alertas `MANTENIMIENTO_PROGRAMADO` (`MAINTENANCE_ALERT_DAYS`) | 05 |
 | `DocumentExpiryJob` | 07:10 diario (`DOCUMENT_EXPIRY_CRON`) | SOAT, revisión técnica, seguro y licencias de clientes con contratos abiertos (`DOCUMENT_EXPIRY_ALERT_DAYS`) | 03, 02 |
 | `TelemetryPurgeJob` | 03:00 diario (`TELEMETRY_PURGE_CRON`) | Purga telemetría (`TELEMETRY_RETENTION_DAYS`) en lotes de 5 000 | 04 |
@@ -146,12 +146,6 @@ Se publica vía Redis Pub/Sub con `userId` del destinatario en el envelope, y la
 ### Etapa 9 (2026-10-08)
 - `DocumentExpiryJob` + `ExpiryAlertService`: una alerta `DOCUMENTO_VEHICULO_POR_VENCER` por documento y fecha de vencimiento (CRITICA si ya venció); dos documentos que vencen el mismo día en el mismo vehículo comparten alerta. Licencias: `LICENCIA_CLIENTE_POR_VENCER` sobre el contrato abierto del cliente (ALTA si ya venció; notifica a OPERADOR y al cliente).
 - Ambos jobs implementan `ManualJob` (`maintenance-reminder`, `document-expiry`).
-
-### Etapa 10 (2026-10-09)
-- `SlaMeasurementJob` implementa `ManualJob` (`sla-measurement`). `SLA_INCUMPLIDO` referencia `sla_compliance_record_id` y su mensaje indica la penalidad y si se descontará en la siguiente factura.
-
-### Etapa 11 (2026-10-09)
-- `KpiSnapshotJob` implementa `ManualJob` (`kpi-snapshot`).
 
 ## 14. Decisiones abiertas
 - ~~Notificaciones del flujo de solicitudes~~ → resuelto con D-14.

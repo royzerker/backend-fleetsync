@@ -90,12 +90,6 @@ class RealtimeIT extends AbstractIntegrationTest {
     @Autowired
     private TransactionTemplate transactionTemplate;
 
-    @Autowired
-    private org.springframework.context.ApplicationEventPublisher eventPublisher;
-
-    @Autowired
-    private org.springframework.data.redis.core.StringRedisTemplate redisTemplate;
-
     private final WebSocketStompClient stompClient = newClient();
 
     @AfterEach
@@ -186,25 +180,6 @@ class RealtimeIT extends AbstractIntegrationTest {
         assertThat(message).isNotNull();
         assertThat((String) JsonPath.read(message, "$.type")).isEqualTo("VEHICLE_STATUS_CHANGED");
         assertThat((String) JsonPath.read(message, "$.plate")).isEqualTo("QRS-321");
-    }
-
-    /** PRD-10 caso 2: un cambio de KPIs invalida la caché y avisa KPIS_CHANGED tras el commit. */
-    @Test
-    void kpisChanged_evictsDashboardCache_andIsBroadcast() throws Exception {
-        BlockingQueue<String> messages = new LinkedBlockingQueue<>();
-        StompSession session = connect(tokenFor("finanzas@fleetsync.com"), new ErrorCollector());
-        session.subscribe(RealtimeDestinations.DASHBOARD_KPIS, new QueueHandler(messages));
-        Thread.sleep(500);
-        redisTemplate.opsForValue().set("fleetsync:kpi:dashboard", "{}");
-
-        transactionTemplate.executeWithoutResult(tx -> eventPublisher.publishEvent(
-                new com.fleetsync.event.DashboardKpisChangedEvent("PAYMENT_REGISTERED", java.time.Instant.now())));
-
-        String message = messages.poll(WAIT_SECONDS, TimeUnit.SECONDS);
-        assertThat(message).isNotNull();
-        assertThat((String) JsonPath.read(message, "$.type")).isEqualTo("KPIS_CHANGED");
-        assertThat((String) JsonPath.read(message, "$.reason")).isEqualTo("PAYMENT_REGISTERED");
-        assertThat(redisTemplate.hasKey("fleetsync:kpi:dashboard")).isFalse();
     }
 
     @Test

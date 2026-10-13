@@ -56,12 +56,4 @@ public class SlaComplianceRecord extends BaseEntity {
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant measuredAt;
-
-    /**
-     * Factura donde se aplicó el descuento por incumplimiento; una sola vez por
-     * medición (RN-07-05). Columna nueva respecto al modelo lógico (CLAUDE.md §5.2).
-     */
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "penalty_invoice_id", foreignKey = @ForeignKey(name = "fk_sla_compliance_record_invoice"))
-    private Invoice penaltyInvoice;
 }

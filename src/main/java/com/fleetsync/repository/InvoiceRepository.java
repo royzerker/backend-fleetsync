@@ -1,7 +1,5 @@
 package com.fleetsync.repository;
 
-import com.fleetsync.repository.projection.KpiProjections.DailyAmount;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
@@ -104,27 +102,4 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID>, JpaSpec
 
     @Query("select i.id from Invoice i where i.status in :statuses and i.dueDate between :from and :to")
     List<UUID> findIdsByStatusInAndDueDateBetween(Collection<InvoiceStatus> statuses, LocalDate from, LocalDate to);
-
-    /** Total facturado no anulado (denominador de TASA_MOROSIDAD). */
-    @Query("select coalesce(sum(i.totalAmount), 0) from Invoice i where i.status <> :voided")
-    BigDecimal sumTotalByStatusNot(InvoiceStatus voided);
-
-    @Query("select new com.fleetsync.repository.projection.KpiProjections$DailyAmount(i.issueDate, sum(i.totalAmount))"
-            + " from Invoice i where i.status <> :voided and i.issueDate between :from and :to"
-            + " group by i.issueDate order by i.issueDate")
-    List<DailyAmount> sumDailyIssued(InvoiceStatus voided, LocalDate from, LocalDate to);
-
-    /** Facturas no anuladas vencidas antes de {@code today} con su saldo (saldo > 0 se filtra en Java). */
-    @Query("""
-            select new com.fleetsync.repository.projection.InvoiceBalance(
-                i.id, c.client.id, c.id, c.contractNumber, i.series, i.sequenceNumber, i.issueDate, i.dueDate,
-                i.totalAmount, coalesce(sum(p.amount), 0), i.status)
-            from Invoice i
-            join i.contract c
-            left join Payment p on p.invoice = i and p.status = :registered
-            where i.status <> :voided and i.dueDate < :today
-            group by i.id, c.client.id, c.id, c.contractNumber, i.series, i.sequenceNumber, i.issueDate,
-                i.dueDate, i.totalAmount, i.status
-            """)
-    List<InvoiceBalance> findPastDueBalances(LocalDate today, PaymentStatus registered, InvoiceStatus voided);
 }

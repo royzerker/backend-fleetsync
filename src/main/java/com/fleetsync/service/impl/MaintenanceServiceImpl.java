@@ -15,7 +15,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -34,7 +33,6 @@ import com.fleetsync.entity.enums.AuditAction;
 import com.fleetsync.entity.enums.ContractStatus;
 import com.fleetsync.entity.enums.MaintenanceStatus;
 import com.fleetsync.entity.enums.VehicleStatus;
-import com.fleetsync.event.DashboardKpisChangedEvent;
 import com.fleetsync.exception.BusinessRuleException;
 import com.fleetsync.exception.ConflictException;
 import com.fleetsync.exception.ResourceNotFoundException;
@@ -73,7 +71,6 @@ public class MaintenanceServiceImpl implements MaintenanceService {
     private final AlertService alertService;
     private final AuditService auditService;
     private final CurrentUserProvider currentUserProvider;
-    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     // ------------------------------------------------------------------ consulta
@@ -120,7 +117,6 @@ public class MaintenanceServiceImpl implements MaintenanceService {
         apply(record, request);
         maintenanceRepository.save(record);
         auditService.record(AuditAction.CREATE, ENTITY, record.getId(), null, snapshot(record));
-        eventPublisher.publishEvent(new DashboardKpisChangedEvent("MAINTENANCE_SCHEDULED", Instant.now(clock)));
         return get(record.getId());
     }
 
@@ -194,7 +190,6 @@ public class MaintenanceServiceImpl implements MaintenanceService {
         releaseVehicle(record, vehicle, request.leaveOutOfService() ? request.outOfServiceReason().trim() : null);
         auditService.record(AuditAction.STATUS_CHANGE, ENTITY, id, values("status", MaintenanceStatus.EN_PROCESO),
                 values("status", MaintenanceStatus.COMPLETADO, "cost", request.cost(), "mileageKm", record.getMileageKm()));
-        eventPublisher.publishEvent(new DashboardKpisChangedEvent("MAINTENANCE_CHANGED", Instant.now(clock)));
         return reload(id);
     }
 
@@ -213,7 +208,6 @@ public class MaintenanceServiceImpl implements MaintenanceService {
         alertService.resolveAutomatically(SCHEDULED_ALERT, AlertTarget.maintenance(id));
         auditService.record(AuditAction.STATUS_CHANGE, ENTITY, id, values("status", previous),
                 values("status", MaintenanceStatus.CANCELADO, "reason", reason));
-        eventPublisher.publishEvent(new DashboardKpisChangedEvent("MAINTENANCE_CHANGED", Instant.now(clock)));
         return reload(id);
     }
 

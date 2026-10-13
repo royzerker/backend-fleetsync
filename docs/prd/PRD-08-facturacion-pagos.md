@@ -87,7 +87,7 @@ Disparada por la devolución o terminación anticipada (PRD-06), si hay cargos (
 | RN-08-06 | Estado de la factura tras cada pago o anulación: pagado = Σ pagos `REGISTRADO`. Si pagado ≥ total → `PAGADA`; si no, si `due_date` < hoy → `VENCIDA`; si no, pagado > 0 → `PARCIAL`; si no → `PENDIENTE`. `ANULADA` nunca cambia. |
 | RN-08-07 | Monto del pago > 0 y ≤ saldo actual → si no, 422 `PAYMENT_EXCEEDS_BALANCE`. No se registran pagos en facturas `ANULADA` o `PAGADA`. |
 | RN-08-08 | `payment_date` entre `issue_date` de la factura y hoy. `operation_reference` obligatorio para `TRANSFERENCIA`, `DEPOSITO`, `YAPE`, `PLIN`. |
-| RN-08-09 | Descuento SLA: línea `DESCUENTO` con precio negativo; el `subtotal` de la factura nunca queda < 0. Implementado (etapa 10): un descuento que no entra completo no se fracciona y queda pendiente para la siguiente factura (ver PRD-07 §12). |
+| RN-08-09 | Descuento SLA: línea `DESCUENTO` con precio negativo; el `subtotal` de la factura nunca queda < 0 (si el descuento supera el monto, se limita y el remanente se reporta en la alerta). |
 | RN-08-10 | `receipt_number` = `REC-` + correlativo de 5+ dígitos de `payment_receipt_seq`. Único. |
 | RN-08-11 | Moneda siempre `PEN`. |
 | RN-08-12 | Saldo e indicadores se calculan con consultas agregadas (reemplazan `v_invoice_balance` y `v_revenue_by_month`); no se almacenan. |

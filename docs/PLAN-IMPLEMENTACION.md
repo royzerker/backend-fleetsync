@@ -241,36 +241,36 @@ Resultado: 99 pruebas en verde.
 
 ---
 
-## Etapa 10 — SLA (PRD-07) ✅ (2026-10-09)
-- [x] Gestión de SLA por contrato y mediciones manuales.
-- [x] `SlaMeasurementJob` (disponibilidad desde `vehicle_status_history`, mantenimiento a tiempo).
-- [x] Alerta `SLA_INCUMPLIDO` y descuento en la siguiente factura (RN-08-09, RN-07-05). Columna nueva aprobada `sla_compliance_record.penalty_invoice_id`.
-- [x] Frontend: panel SLA en el detalle del contrato (la vista no usa pestañas), vista `/sla`, resumen en el modal del portal.
-- [x] Casos de prueba de PRD-07 §11.
-- [x] **Terminado**: un incumplimiento genera alerta y la siguiente factura periódica incluye el `DESCUENTO`. `graphify update .` + PRD-07.
+## Etapa 10 — SLA (PRD-07)
+- [ ] Gestión de SLA por contrato y mediciones manuales.
+- [ ] `SlaMeasurementJob` (disponibilidad desde `vehicle_status_history`, mantenimiento a tiempo).
+- [ ] Alerta `SLA_INCUMPLIDO` y descuento en la siguiente factura (RN-08-09, RN-07-05).
+- [ ] Frontend: pestaña SLA en el contrato, vista `/sla`, resumen en el modal del portal.
+- [ ] Casos de prueba de PRD-07 §11.
+- [ ] **Terminado**: un incumplimiento genera alerta y la siguiente factura periódica incluye el `DESCUENTO`. `graphify update .` + PRD-07.
 
 ---
 
-## Etapa 11 — Dashboard y reportes (PRD-10) ✅ (2026-10-09)
-- [x] `DashboardService` con caché Redis e invalidación por eventos; publicación de `KPIS_CHANGED` en `/topic/dashboard.kpis`.
-- [x] `KpiSnapshotJob` (diario, semanal, mensual) + seed de 90 días sintéticos en `dev`.
-- [x] Reportes de ocupación, ingresos y morosos + exportación CSV.
-- [x] Frontend: Dashboard (Fig. 13) en vivo, `/reportes/*` con gráficos (Chart.js; skill `dataviz` no disponible, se siguió `ui-ux-pro-max` dominio chart), selector de rango.
-- [x] Casos de prueba de PRD-10 §11.
-- [x] **Terminado**: registrar un pago actualiza "Ingresos del mes" en el dashboard abierto en otra pestaña en < 5 s. `graphify update .` + PRD-10.
+## Etapa 11 — Dashboard y reportes (PRD-10)
+- [ ] `DashboardService` con caché Redis e invalidación por eventos; publicación de `KPIS_CHANGED` en `/topic/dashboard.kpis`.
+- [ ] `KpiSnapshotJob` (diario, semanal, mensual) + seed de 90 días sintéticos en `dev`.
+- [ ] Reportes de ocupación, ingresos y morosos + exportación CSV.
+- [ ] Frontend: Dashboard (Fig. 13) en vivo, `/reportes/*` con gráficos (seguir skill `dataviz`), selector de rango.
+- [ ] Casos de prueba de PRD-10 §11.
+- [ ] **Terminado**: registrar un pago actualiza "Ingresos del mes" en el dashboard abierto en otra pestaña en < 5 s. `graphify update .` + PRD-10.
 
 ---
 
-## Etapa 12 — Cierre y endurecimiento ✅ (2026-10-09)
-- [x] Revisión de seguridad: endpoints públicos, autorización por recurso, logs, archivos, CORS/WS (ver `docs/REVISION-CIERRE.md`). Agregados: primer administrador por variables, cabeceras y CSP en nginx.
-- [x] Revisión de calidad dirigida y corrección de hallazgos (orden de líneas de factura, código muerto). No se hizo una revisión exhaustiva por módulo.
-- [x] Pruebas end-to-end con Playwright (`frontend/e2e`) para CLIENTE, OPERADOR y FINANZAS, en verde contra dev y contra Docker.
-- [x] Revisión visual con `impeccable` y tablet (768 px) en 19 vistas; corregido el número de contrato que se partía.
-- [x] Perfil `prod`: `JPA_DDL_AUTO=validate`, Swagger deshabilitado, sin simulador ni datos demo (verificado arrancando la imagen sobre la BD de dev).
-- [x] Dockerfiles de backend y frontend (nginx) y servicios en `docker-compose` (`--profile app`).
-- [x] Guion de demo (`docs/GUION-DEMO.md`) y `README.md` del repositorio.
-- [x] Repaso final de PRDs vs. implementación (`docs/prd/README.md` §8).
-- [x] `graphify update .` (AST). La extracción semántica de la documentación (`/graphify . --update`, con costo) queda a decisión del equipo.
+## Etapa 12 — Cierre y endurecimiento
+- [ ] Revisión de seguridad (`/security-review`): endpoints públicos, autorización por recurso (404 en recursos ajenos), logs sin secretos, validación de archivos, CORS.
+- [ ] Revisión de calidad (`/code-review`) por módulo y corrección de hallazgos.
+- [ ] Pruebas end-to-end del flujo principal (Playwright o Cypress) para los recorridos de CLIENTE, OPERADOR y FINANZAS.
+- [ ] Revisión visual completa con `impeccable` (consistencia, estados vacíos, errores, responsive en tablet).
+- [ ] Perfil `prod`: `JPA_DDL_AUTO=validate`, Swagger deshabilitado, sin simulador ni datos demo.
+- [ ] (Opcional) Dockerfiles de backend y frontend y servicios en `docker-compose` para levantar todo con un comando.
+- [ ] Guion de demo con usuarios del seed y `README.md` del repositorio (cómo levantar, usuarios de prueba, arquitectura).
+- [ ] Repaso final de PRDs vs. implementación: cada HU marcada como implementada o movida a "fuera de alcance".
+- [ ] `/graphify . --update` final (incluyendo documentación si el equipo lo decide).
 
 ---
 

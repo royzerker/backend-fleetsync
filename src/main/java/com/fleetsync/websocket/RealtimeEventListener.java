@@ -13,7 +13,6 @@ import com.fleetsync.event.NotificationsCreatedEvent;
 import com.fleetsync.event.NotificationsCreatedEvent.Delivery;
 import com.fleetsync.event.VehiclePositionUpdatedEvent;
 import com.fleetsync.event.VehicleStatusChangedEvent;
-import com.fleetsync.service.DashboardService;
 import com.fleetsync.service.UserNotificationService;
 import com.fleetsync.service.cache.PositionCacheService;
 
@@ -32,15 +31,12 @@ public class RealtimeEventListener {
     private final RealtimePublisher publisher;
     private final UserNotificationService notificationService;
     private final PositionCacheService positionCache;
-    private final DashboardService dashboardService;
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onVehicleStatusChanged(VehicleStatusChangedEvent event) {
         publisher.toTopic(RealtimeDestinations.FLEET_STATUS, new VehicleStatusMessage(VehicleStatusMessage.TYPE,
                 event.vehicleId(), event.plate(), event.previousStatus(), event.newStatus(), event.reason(),
                 event.occurredAt()));
-        // La ocupación y la flota por estado cambian con cada estado de vehículo (PRD-10 HU-10-02).
-        notifyKpisChanged("VEHICLE_STATUS_CHANGED", event.occurredAt());
     }
 
     /** Siempre actualiza la caché; difunde como máximo 1 posición por segundo por vehículo (RN-04-04). */
@@ -58,14 +54,8 @@ public class RealtimeEventListener {
     /** Aviso liviano: el dashboard vuelve a pedir sus KPIs por REST. */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onDashboardKpisChanged(DashboardKpisChangedEvent event) {
-        notifyKpisChanged(event.reason(), event.occurredAt());
-    }
-
-    /** Primero invalida la caché para que la recarga del cliente lea datos frescos. */
-    private void notifyKpisChanged(String reason, java.time.Instant occurredAt) {
-        dashboardService.invalidate();
         publisher.toTopic(RealtimeDestinations.DASHBOARD_KPIS,
-                Map.of("type", "KPIS_CHANGED", "reason", reason, "occurredAt", occurredAt));
+                Map.of("type", "KPIS_UPDATED", "reason", event.reason(), "occurredAt", event.occurredAt()));
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)

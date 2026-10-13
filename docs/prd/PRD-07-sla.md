@@ -98,20 +98,5 @@ Diario 01:00. Para cada `contract_sla` activo de contratos `ACTIVO`, `VENCIDO` o
 4. Medición manual `TIEMPO_REEMPLAZO` 30 h con umbral ≤ 24 → incumple.
 5. Incumplimiento con penalidad 5 % sobre alquiler de S/ 1 680 → la siguiente factura incluye `DESCUENTO` de −S/ 84.00.
 
-## 12. Implementación (etapa 10, 2026-10-09)
-- Backend: `SlaService` (+ `SlaController`), cálculo puro en `service/sla/SlaCalculator` (periodos RN-07-01, disponibilidad, mantenimientos a tiempo, penalidad), `SlaMeasurementJob` (`sla-measurement`, `SLA_MEASUREMENT_CRON`, por defecto 01:00).
-- Frontend: panel "Niveles de servicio (SLA)" en `/contratos/:id` (agregar, editar sin mediciones, activar/desactivar, registrar medición manual con vista previa de cumplimiento, historial), vista `/sla` (indicadores y mediciones del mes con filtros por métrica y resultado) y resumen "Niveles de servicio garantizados" en el modal del contrato del portal.
-- **Columna nueva aprobada**: `sla_compliance_record.penalty_invoice_id` (FK `invoice`, NULL) = factura donde se descontó la penalidad (RN-07-05). Al anular esa factura el descuento vuelve a quedar pendiente.
-- Ajustes respecto a lo escrito arriba:
-  - Endpoints adicionales: `GET /api/v1/sla/compliance-summary` (`sla.read`, mismos filtros que el listado: total, conformes, % de cumplimiento, penalidades por descontar y descontadas) y `DELETE /api/v1/sla/compliance-records/{id}` (rol ADMINISTRADOR + `sla.manage`, solo mediciones manuales sin descuento aplicado; 409 `SLA_PENALTY_APPLIED`). El listado global acepta también `contractId`.
-  - Respuestas de medición incluyen contrato, cliente, placa, métrica, umbral, `manual`, `penaltyAmount` (calculada, con IGV) y `penaltyStatus` (`NO_APLICA`, `PENDIENTE`, `APLICADA`) con la factura.
-  - Códigos: 409 `SLA_METRIC_DUPLICATE`, `SLA_HAS_MEASUREMENTS`, `SLA_MEASUREMENT_EXISTS`; 422 `INVALID_CONTRACT_STATUS`, `INVALID_THRESHOLD`, `INVALID_PERIOD`, `SLA_METRIC_AUTOMATIC` (DISPONIBILIDAD y MANTENIMIENTO_A_TIEMPO no se registran a mano), `SLA_INACTIVE`.
-  - Rango de medición: desde `start_date` hasta la devolución (o ayer si sigue en curso); un contrato `ACTIVO`/`VENCIDO` sin devolver se sigue midiendo por periodos de calendario aunque haya pasado `end_date`. `CONTRATO` se mide al día siguiente de la devolución. Contratos cerrados se miden hasta 40 días después. Si el job no corrió algún día, mide los periodos atrasados.
-  - DISPONIBILIDAD usa días completos en `America/Lima`; en el último periodo de un contrato devuelto la ventana termina en la hora del acta de `DEVOLUCION` (pasar el vehículo a mantenimiento al recibirlo no cuenta).
-  - MANTENIMIENTO_A_TIEMPO excluye los mantenimientos `CANCELADO`; uno no iniciado cuenta como no realizado a tiempo.
-  - Penalidad = `penalty_pct` % de `daily_rate × días del periodo medido` (IGV incluido); se descuenta en la siguiente factura periódica o de cierre que tenga cargos. Si no entra completa (el total quedaría negativo), queda pendiente para la siguiente; no se fracciona. La alerta indica si se descontará o si Finanzas debe gestionarla (sin facturas periódicas por emitir).
-  - La alerta `SLA_INCUMPLIDO` se genera también para mediciones manuales.
-- Pruebas: `SlaCalculatorTest` (casos 1, 2 y 5, periodos) y `SlaIT` (casos 2–5 de punta a punta, anulación que libera el descuento, reglas de definición, permisos, CLIENTE ajeno → 404, MANTENIMIENTO_A_TIEMPO en contrato cerrado).
-
-## 13. Decisiones abiertas
+## 12. Decisiones abiertas
 - ¿Se agregan SLA por defecto al crear un contrato (ej. DISPONIBILIDAD ≥ 95 % mensual)? Propuesta: sí, configurable; pendiente de confirmar con el negocio.
