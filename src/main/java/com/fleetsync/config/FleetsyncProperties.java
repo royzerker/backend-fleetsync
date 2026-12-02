@@ -88,6 +88,7 @@ public record FleetsyncProperties(
 
     public record Seed(
             @DefaultValue("false") boolean demoData,
+            @DefaultValue("false") boolean extendedData,
             String defaultPassword,
             String adminEmail,
             String adminPassword) {

@@ -65,7 +65,7 @@ class AdminBootstrapSeederTest {
 
     private AdminBootstrapSeeder seeder(String email, String password) {
         FleetsyncProperties properties = mock(FleetsyncProperties.class);
-        when(properties.seed()).thenReturn(new FleetsyncProperties.Seed(false, null, email, password));
+        when(properties.seed()).thenReturn(new FleetsyncProperties.Seed(false, false, null, email, password));
         return new AdminBootstrapSeeder(properties, userRepository, roleRepository, passwordEncoder);
     }
 }

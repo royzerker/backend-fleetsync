@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 import com.fleetsync.config.seed.AdminBootstrapSeeder;
 import com.fleetsync.config.seed.DemoDataSeeder;
+import com.fleetsync.config.seed.ExtendedDemoSeeder;
 import com.fleetsync.config.seed.ReferenceDataSeeder;
 import com.fleetsync.config.seed.SecuritySeeder;
 
@@ -22,6 +23,7 @@ public class DataSeeder implements CommandLineRunner {
     private final SecuritySeeder securitySeeder;
     private final ReferenceDataSeeder referenceDataSeeder;
     private final DemoDataSeeder demoDataSeeder;
+    private final ExtendedDemoSeeder extendedDemoSeeder;
     private final AdminBootstrapSeeder adminBootstrapSeeder;
 
     @Override
@@ -48,5 +50,8 @@ public class DataSeeder implements CommandLineRunner {
         }
         demoDataSeeder.seed();
         log.info("Datos de demostración verificados");
+        if (properties.seed().extendedData()) {
+            extendedDemoSeeder.seed();
+        }
     }
 }
