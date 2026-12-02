@@ -36,6 +36,7 @@ import com.fleetsync.entity.enums.AlertType;
 import com.fleetsync.entity.enums.BillingFrequency;
 import com.fleetsync.entity.enums.ContractStatus;
 import com.fleetsync.entity.enums.InspectionType;
+import com.fleetsync.entity.enums.InvoiceStatus;
 import com.fleetsync.entity.enums.VehicleStatus;
 import com.fleetsync.repository.AlertRepository;
 import com.fleetsync.repository.ClientRepository;
@@ -44,6 +45,7 @@ import com.fleetsync.repository.InvoiceRepository;
 import com.fleetsync.repository.UserAccountRepository;
 import com.fleetsync.repository.VehicleInspectionRepository;
 import com.fleetsync.repository.VehicleRepository;
+import com.fleetsync.service.billing.InvoiceStatusRules;
 import com.fleetsync.support.AbstractWebIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 
@@ -318,8 +320,11 @@ class ContractBillingIT extends AbstractWebIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON).content(json("reason", "Pago duplicado")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ANULADO"));
+        // La factura sembrada vence el 2026-10-15: al anular el pago vuelve a PARCIAL o a VENCIDA según la fecha.
+        String expected = InvoiceStatusRules.statusFor(InvoiceStatus.PARCIAL, new BigDecimal("1680.00"),
+                new BigDecimal("1230.00"), LocalDate.of(2026, 10, 15), LocalDate.now(ZoneId.of("America/Lima"))).name();
         mockMvc.perform(withToken(get("/api/v1/invoices/{id}", invoiceId), finance))
-                .andExpect(jsonPath("$.status").value("PARCIAL"))
+                .andExpect(jsonPath("$.status").value(expected))
                 .andExpect(jsonPath("$.balanceDue").value(450.00));
     }
 
