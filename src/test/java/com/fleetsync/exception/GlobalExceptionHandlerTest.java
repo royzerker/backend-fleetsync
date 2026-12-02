@@ -12,6 +12,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
@@ -111,6 +112,20 @@ class GlobalExceptionHandlerTest {
     record VehicleTestRequest(@NotBlank String plate, @Positive int dailyRate) {
     }
 
+    @Test
+    void invalidSort_returns400InsteadOf500() throws Exception {
+        mockMvc.perform(get("/test/sort"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_SORT"));
+    }
+
+    @Test
+    void otherDataAccessMisuse_staysInternalError() throws Exception {
+        mockMvc.perform(get("/test/misuse"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"));
+    }
+
     @RestController
     static class TestController {
         @GetMapping("/test/vehicles/{id}")
@@ -141,6 +156,16 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/test/forbidden")
         String forbidden() {
             throw new AccessDeniedException("denied");
+        }
+
+        @GetMapping("/test/sort")
+        String sort() {
+            throw new InvalidDataAccessApiUsageException("Sort expression '[\"string\"]: ASC' must only contain property references");
+        }
+
+        @GetMapping("/test/misuse")
+        String misuse() {
+            throw new InvalidDataAccessApiUsageException("Otro uso indebido de la capa de datos");
         }
 
         @GetMapping("/test/boom")

@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -31,6 +33,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public static final String ACCESS_DENIED = "ACCESS_DENIED";
     public static final String UNAUTHORIZED = "UNAUTHORIZED";
     public static final String INTERNAL_ERROR = "INTERNAL_ERROR";
+    public static final String INVALID_SORT = "INVALID_SORT";
+    private static final String INVALID_SORT_DETAIL = "El parámetro sort no es válido: usa propiedad,asc o propiedad,desc.";
 
     public record FieldViolation(String field, String message) {
     }
@@ -52,6 +56,23 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 .map(v -> new FieldViolation(v.getPropertyPath().toString(), v.getMessage()))
                 .toList();
         return validationProblem(errors);
+    }
+
+    @ExceptionHandler(PropertyReferenceException.class)
+    public ProblemDetail handleInvalidSortProperty(PropertyReferenceException ex) {
+        return ProblemDetails.of(HttpStatus.BAD_REQUEST, INVALID_SORT, "Bad Request", INVALID_SORT_DETAIL);
+    }
+
+    // Un sort con una propiedad inexistente llega envuelto así desde Spring Data JPA.
+    @ExceptionHandler(InvalidDataAccessApiUsageException.class)
+    public ProblemDetail handleInvalidDataAccess(InvalidDataAccessApiUsageException ex) {
+        String message = ex.getMessage() == null ? "" : ex.getMessage();
+        if (message.startsWith("Sort expression") || ex.getCause() instanceof PropertyReferenceException) {
+            return ProblemDetails.of(HttpStatus.BAD_REQUEST, INVALID_SORT, "Bad Request", INVALID_SORT_DETAIL);
+        }
+        log.error("Error no controlado", ex);
+        return ProblemDetails.of(HttpStatus.INTERNAL_SERVER_ERROR, INTERNAL_ERROR, "Internal Server Error",
+                "Ocurrió un error inesperado. Inténtalo más tarde.");
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)
