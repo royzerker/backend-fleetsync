@@ -1,5 +1,10 @@
 package com.fleetsync.config;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -25,5 +30,25 @@ public class OpenApiConfig {
                         .scheme("bearer")
                         .bearerFormat("JWT")))
                 .addSecurityItem(new SecurityRequirement().addList(BEARER_SCHEME));
+    }
+
+    // Credenciales de ejemplo del login en Swagger; la contraseña solo llega por entorno, nunca desde el repositorio.
+    @Bean
+    public OpenApiCustomizer loginExampleCustomizer(
+            @Value("${fleetsync.docs.login-email:admin@fleetsync.com}") String email,
+            @Value("${fleetsync.docs.login-password:}") String password) {
+        return openApi -> {
+            if (openApi.getComponents() == null || openApi.getComponents().getSchemas() == null) {
+                return;
+            }
+            var schema = openApi.getComponents().getSchemas().get("LoginRequest");
+            if (schema == null) {
+                return;
+            }
+            Map<String, String> example = new LinkedHashMap<>();
+            example.put("email", email);
+            example.put("password", password.isBlank() ? "string" : password);
+            schema.setExample(example);
+        };
     }
 }
