@@ -41,14 +41,19 @@ public class OpenApiConfig {
             if (openApi.getComponents() == null || openApi.getComponents().getSchemas() == null) {
                 return;
             }
-            var schema = openApi.getComponents().getSchemas().get("LoginRequest");
-            if (schema == null) {
-                return;
+            var schemas = openApi.getComponents().getSchemas();
+            var login = schemas.get("LoginRequest");
+            if (login != null) {
+                Map<String, String> example = new LinkedHashMap<>();
+                example.put("email", email);
+                example.put("password", password.isBlank() ? "string" : password);
+                login.setExample(example);
             }
-            Map<String, String> example = new LinkedHashMap<>();
-            example.put("email", email);
-            example.put("password", password.isBlank() ? "string" : password);
-            schema.setExample(example);
+            // Sin esto Swagger manda sort=["string"] por defecto en cada listado.
+            var pageable = schemas.get("Pageable");
+            if (pageable != null) {
+                pageable.setExample(Map.of("page", 0, "size", 10));
+            }
         };
     }
 }
